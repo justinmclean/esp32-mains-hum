@@ -15,10 +15,22 @@ it is near mains wiring. From that hum it shows:
 
 ## How it works
 
-48 kHz microphone audio is averaged down to 2 kHz. An eight second window is kept, and once a
-second a 16384 point FFT finds the strong tone at twice the line frequency. The exact frequency
-comes from fitting a parabola to the peak. The search is a tight window around nominal with a
-lock gate, so it never chases startup transients or stray tones.
+The microphone runs at 48 kHz. M5Unified's `M5.Mic.record()` only queues a buffer for the mic
+task to fill later, so the app keeps two buffers queued and reads each one in the buffer
+release callback, averaging it down to 2 kHz into an eight second history and queuing it
+again straight away. That way no audio is lost or read half-written.
+
+Once a second a 16384 point FFT finds the strong tone at twice the line frequency, and the
+exact frequency comes from fitting a parabola to the peak. The search is a tight window around
+nominal with a lock gate, so it never chases startup transients or stray tones.
+
+The grid standard is chosen by a vote, not by one reading: a faint hum lets noise or a stray
+tone near 120 Hz win now and then. 50 Hz (50 and 100 Hz) or 60 Hz (60 and 120 Hz) has to win
+clearly five times to be chosen, and the other has to win 30 times in a row to replace it.
+The screen says "Finding the hum" until then.
+
+Every 30 readings the serial port (115200) prints the tone levels and the microphone's real
+sample rate, measured against the chip's timer.
 
 ## Honesty notes
 
